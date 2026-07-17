@@ -68,6 +68,20 @@ L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
   subdomains: "abcd",
   maxZoom: 19,
 }).addTo(map);
+loadSavedCities();
+  // Load saved cities (up to 5) from localStorage and place markers on the map
+  async function loadSavedCities() {
+    for (const city of searchHistory) {
+      try {
+        const res = await fetch(`${BASE}/weather?q=${encodeURIComponent(city)}&units=${currentUnit}&appid=${apiKey}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const { lat, lon } = data.coord;
+        const marker = L.marker([lat, lon], { icon: pinIcon }).addTo(map);
+        marker.bindTooltip(city, { permanent: false });
+      } catch (_) {}
+    }
+  }
 
 // Custom indigo pin icon
 const pinIcon = L.divIcon({
