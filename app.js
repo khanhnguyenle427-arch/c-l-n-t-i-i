@@ -182,6 +182,7 @@ function renderPanel() {
   updateTheme(condition);
   updateParticles(condition);
   renderForecast(forecastData.list);
+  renderStats(forecastData.list);
 }
 
 function renderForecast(list) {
@@ -222,7 +223,60 @@ function renderForecast(list) {
     `;
     forecastGrid.appendChild(row);
   });
+} 
+
+function renderStats(list) {
+  // Calculate temperature statistics
+  const temps = list.map(item => item.main.temp);
+  const avgTemp = temps.reduce((sum, t) => sum + t, 0) / temps.length;
+  const maxTemp = Math.max(...temps);
+  const minTemp = Math.min(...temps);
+  // Count rainy forecast periods (Rain or Drizzle)
+  const rainyCount = list.filter(item =>
+    item.weather.some(w => w.main === "Rain" || w.main === "Drizzle")
+  ).length;
+  const sym = currentUnit === "metric" ? "°C" : "°F";
+
+  // Travel score based on current weather (use currentWeatherData)
+  let score = 0;
+  if (currentWeatherData) {
+    // Temperature in °C
+    let tempC = currentWeatherData.main.temp;
+    if (currentUnit === "imperial") {
+      tempC = (tempC - 32) * 5 / 9;
+    }
+    if (tempC >= 20 && tempC <= 28) score += 40;
+    // No rain condition
+    const hasRain = currentWeatherData.weather.some(w => w.main === "Rain" || w.main === "Drizzle");
+    if (!hasRain) score += 30;
+    // Wind speed in km/h
+    let windKmh = currentWeatherData.wind.speed;
+    if (currentUnit === "metric") {
+      windKmh = windKmh * 3.6; // m/s to km/h
+    } else {
+      windKmh = windKmh * 1.60934; // mph to km/h
+    }
+    if (windKmh < 20) score += 20;
+    // Clear weather
+    const isClear = currentWeatherData.weather.some(w => w.main === "Clear");
+    if (isClear) score += 10;
+  }
+  if (score > 100) score = 100;
+
+  const card = $("summary-card");
+  if (!card) return;
+  card.innerHTML = `
+    <div class="summary-content">
+      <h3>5-Day Summary</h3>
+      <p>Avg Temp: ${avgTemp.toFixed(1)}${sym}</p>
+      <p>High: ${maxTemp.toFixed(1)}${sym}</p>
+      <p>Low: ${minTemp.toFixed(1)}${sym}</p>
+      <p>Rainy periods: ${rainyCount}</p>
+      <p><strong>Travel Score: ${score}/100</strong></p>
+    </div>
+  `;
 }
+
 
 // ─── SVG WEATHER ICONS ─────────────────────────────────
 function buildIcon(condition, code) {
@@ -387,7 +441,7 @@ closeErrorBtn.addEventListener("click", () => errorToast.classList.add("hidden")
 
 // ─── SEARCH HISTORY ────────────────────────────────────
 function addHistory(city) {
-  searchHistory = [city, ...searchHistory.filter(c => c.toLowerCase() !== city.toLowerCase())].slice(0, 6);
+  searchHistory = [city, ...searchHistory.filter(c => c.toLowerCase() !== city.toLowerCase())].slice(0, 5);
   localStorage.setItem("skyflow_history", JSON.stringify(searchHistory));
 }
 
