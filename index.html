@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SkyFlow — Click anywhere on the interactive world map to instantly view real-time weather data powered by OpenWeatherMap.">
+  <title>SkyFlow // World Weather Map</title>
+
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ═══════════════════ RAIN EFFECTS LAYER ═══════════════════ -->
+  <div class="weather-effects" id="weather-effects"></div>
+
+  <!-- ═══════════════════ FULL-SCREEN MAP ═══════════════════ -->
+  <div id="map"></div>
+
+  <!-- ═══════════════════ FLOATING HEADER ═══════════════════ -->
+  <header class="floating-header">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.2"/>
+      </svg>
+      <h1>SkyFlow</h1>
+    </div>
+
+    <!-- Floating Search Bar -->
+    <form id="search-form" class="floating-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="search-input" placeholder="Search for a city..." autocomplete="off">
+      <button type="submit" class="search-submit">Go</button>
+    </form>
+
+    <div class="header-controls">
+      <button id="btn-geolocate" class="control-btn" title="Detect my location">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
+      </button>
+      <button id="toggle-unit" class="control-btn" title="Toggle °C / °F">
+        <span class="unit-label">°C</span>
+      </button>
+      <button id="btn-settings" class="control-btn" title="API Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ MAP HINT PILL ═══════════════════ -->
+  <div class="map-hint" id="map-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hint-icon">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0z"/>
+    </svg>
+    Click anywhere on the map to see weather
+  </div>
+
+  <!-- ═══════════════════ SLIDE-IN WEATHER PANEL ═══════════════════ -->
+  <aside class="weather-panel" id="weather-panel">
+    <!-- Panel Header -->
+    <div class="panel-header">
+      <div class="panel-location">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="loc-icon">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0z"/>
+        </svg>
+        <div>
+          <h2 id="city-name">—</h2>
+          <p id="current-date">—</p>
+        </div>
+      </div>
+      <button id="close-panel" class="close-panel-btn" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="icon">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Main Temp & Condition -->
+    <div class="panel-hero">
+      <div id="weather-icon-container" class="weather-icon-large"></div>
+      <div class="hero-temp">
+        <span id="temp-display">—</span><span class="hero-unit">°C</span>
+      </div>
+      <p id="weather-desc" class="hero-desc">—</p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0-7v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M2 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span class="stat-label">Feels Like</span>
+        <span class="stat-value" id="val-feels-like">—</span>
+      </div>
+      <div class="stat-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon"><path d="M12 2v10"/><path d="M12 22a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/><path d="M12 12a4 4 0 0 0 0 0"/></svg>
+        <span class="stat-label">Humidity</span>
+        <span class="stat-value" id="val-humidity">—</span>
+      </div>
+      <div class="stat-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+        <span class="stat-label">Wind</span>
+        <span class="stat-value" id="val-wind">—</span>
+      </div>
+      <div class="stat-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon"><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="9"/></svg>
+        <span class="stat-label">Pressure</span>
+        <span class="stat-value" id="val-pressure">—</span>
+      </div>
+    </div>
+
+    <!-- 5-Day Forecast -->
+    <div class="forecast-section">
+      <h3>5-Day Forecast</h3>
+      <div class="forecast-grid" id="forecast-grid"></div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════ ERROR TOAST ═══════════════════ -->
+  <div id="error-toast" class="error-toast hidden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="toast-icon">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="8" x2="12" y2="12"></line>
+      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </svg>
+    <span id="error-message">City not found.</span>
+    <button id="close-error" class="close-toast">&times;</button>
+  </div>
+
+  <!-- ═══════════════════ LOADING OVERLAY ═══════════════════ -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- ═══════════════════ SETTINGS MODAL ═══════════════════ -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>API Key Settings</h2>
+        <button id="close-settings" class="close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>This app fetches real-time data from <strong>OpenWeatherMap</strong>. Enter your API key below.</p>
+        <div class="input-group">
+          <label for="api-key-input">OpenWeatherMap API Key</label>
+          <input type="password" id="api-key-input" placeholder="Paste your API key here...">
+          <button id="toggle-key-visibility" class="toggle-password">Show</button>
+        </div>
+        <p class="api-help">Get a free key at <a href="https://openweathermap.org/api" target="_blank" rel="noopener noreferrer">openweathermap.org</a>.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-reset-key" class="btn-secondary">Use Default Key</button>
+        <button id="btn-save-key" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- App Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
